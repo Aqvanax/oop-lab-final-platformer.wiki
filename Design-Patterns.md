@@ -456,27 +456,25 @@ Input (bàn phím, chuột) xảy ra trên **Event Dispatch Thread** của Swing
 
 ```mermaid
 flowchart TD
-    subgraph EDT["🎮  Swing EDT — Event Dispatch Thread"]
-        direction TB
-        INPUT(["Người dùng nhấn phím\nhoặc click chuột"])
+    subgraph EDT["Swing EDT — Event Dispatch Thread"]
+        INPUT(["Nguoi dung nhan phim\nhoac click chuot"])
         INPUT --> KI["KeyboardInputs / MouseInputs\nimplements KeyListener, MouseListener"]
         KI --> ROUTE{"Gamestate.state?"}
         ROUTE -->|PLAYING| PK["playing.keyPressed(e)"]
-        ROUTE -->|MENU|    MK["menu.keyPressed(e)"]
-        ROUTE -->|PAUSED|  PAK["paused.keyPressed(e)"]
-        PK --> FLAG["player.setJump(true)\nplayer.setLeft(true)\n...\njumpPressed = true ✓"]
+        ROUTE -->|MENU| MK["menu.keyPressed(e)"]
+        ROUTE -->|PAUSED| PAK["paused.keyPressed(e)"]
+        PK --> FLAG["player.setJump(true)\nplayer.setLeft(true)\njumpPressed = true"]
     end
 
-    FLAG -->|"Ghi flag vào Player object\n⟵ cầu nối giữa 2 thread ⟶"| READ
+    FLAG -->|"Ghi vao Player object (shared state)"| READ
 
-    subgraph GT["⚙️  Game Thread — chạy 120 lần / giây"]
-        direction TB
+    subgraph GT["Game Thread — 120 lan / giay"]
         LOOP(["Game.run()\nFixed-timestep loop"])
         LOOP --> UPD["playing.update()"]
-        UPD  --> READ["player.update(lvlData)\nĐọc flag từ Player object"]
-        READ --> PHY["jumpPressed = true\n→ velocityY = JUMP_SPEED\n→ inAir = true"]
-        PHY  --> ANI["Cập nhật vị trí · Gravity\nAnimation · Collision"]
-        ANI  --> LOOP
+        UPD --> READ["player.update(lvlData)\nDoc flag tu Player object"]
+        READ --> PHY["jumpPressed = true\n-> velocityY = JUMP_SPEED\n-> inAir = true"]
+        PHY --> ANI["Cap nhat vi tri, Gravity\nAnimation, Collision"]
+        ANI --> LOOP
     end
 
     style EDT  fill:#0d1f3a,color:#90c8ff,stroke:#3366aa
