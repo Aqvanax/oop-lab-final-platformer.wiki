@@ -168,27 +168,42 @@ graph LR
 Game loop là trái tim của mọi game real-time. Dự án này dùng **fixed-timestep loop** — tách biệt logic update (120 lần/giây) với rendering (tối đa 60 FPS).
 
 ```mermaid
-sequenceDiagram
-    participant Main as MainClass
-    participant Game
-    participant Panel as GamePanel
-    participant State as Playing/Menu/...
+flowchart TD
+    START([Game khởi động\nMain → new Game]) --> INIT
 
-    Main->>Game: new Game()
-    Game->>Game: startGameLoop() → new Thread(this)
-    loop Every iteration (~1ms sleep)
-        Game->>Game: deltaU += elapsed / timePerUpdate
-        Game->>Game: deltaF += elapsed / timePerFrame
-        alt deltaU >= 1
-            Game->>State: update()
-            Note over State: Cập nhật physics,\nAI, collisions
-        end
-        alt deltaF >= 1
-            Game->>Panel: repaint()
-            Panel->>State: draw(g)
-            Note over State: Vẽ tất cả\ngame objects
-        end
-    end
+    INIT["startGameLoop\nnew Thread(this).start()"]
+    INIT --> TICK
+
+    TICK["Đo thời gian trôi qua\nelapsed = currentTime - previousTime"]
+    TICK --> ACCUM
+
+    ACCUM["Tích lũy delta\ndeltaU += elapsed / timePerUpdate\ndeltaF += elapsed / timePerFrame"]
+    ACCUM --> CHK_U
+
+    CHK_U{"deltaU >= 1?\n(đến lượt update chưa?)"}
+    CHK_U -->|Có| UPDATE
+    CHK_U -->|Không| CHK_F
+
+    UPDATE["update()\nPhysics · AI · Collision Detection\n─────────────────\n120 lần / giây"]
+    UPDATE --> DEC_U["deltaU--"]
+    DEC_U --> CHK_U
+
+    CHK_F{"deltaF >= 1?\n(đến lượt vẽ chưa?)"}
+    CHK_F -->|Có| RENDER
+    CHK_F -->|Không| SLEEP
+
+    RENDER["repaint() → draw(g)\nVẽ background · tiles · enemies · player · HUD\n─────────────────\ntối đa 60 FPS"]
+    RENDER --> DEC_F["deltaF--"]
+    DEC_F --> CHK_F
+
+    SLEEP["Thread.sleep(1ms)\nNhường CPU cho OS"]
+    SLEEP --> TICK
+
+    style UPDATE fill:#1a4a1a,color:#90ee90
+    style RENDER fill:#1a2a4a,color:#87ceeb
+    style CHK_U  fill:#3a2a0a,color:#ffd700
+    style CHK_F  fill:#3a2a0a,color:#ffd700
+    style SLEEP  fill:#2a1a2a,color:#dda0dd
 ```
 
 ### Tại sao phải tách UPS (120) và FPS (60)?
