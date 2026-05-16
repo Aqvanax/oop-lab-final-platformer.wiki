@@ -383,19 +383,36 @@ for (Enemy e : enemies) {
 }
 ```
 
-**Điều gì xảy ra ở runtime:**
+**Điều gì xảy ra ở runtime — cùng 1 lời gọi, 2 hành vi hoàn toàn khác nhau:**
 
 ```mermaid
-sequenceDiagram
-    participant Playing
-    participant EnemyList as "List<Enemy>"
-    participant Pig
-    participant Cannon
+flowchart LR
+    subgraph PLAYING["Playing.java"]
+        L["List~Enemy~ enemies\n(chứa cả Pig lẫn Cannon)"]
+        CALL["for Enemy e : enemies\ne.update() và e.draw()"]
+        L --> CALL
+    end
 
-    Playing->>EnemyList: for each enemy: enemy.update()
-    EnemyList->>Pig: update() → patrol AI, attack player
-    EnemyList->>Cannon: update() → track player, shoot projectile
-    Note over Playing: Playing không biết và\nkhông cần biết kiểu cụ thể
+    CALL -->|"e là Pig"| PIG
+    CALL -->|"e là Cannon"| CANNON
+
+    subgraph PIG["Pig.update() — được gọi tự động"]
+        P1["applyGravity()"]
+        P2["patrol(): tuần tra\nquay đầu ở vách và vực"]
+        P3["Nếu Player gần → tấn công cận chiến"]
+        P1 --> P2 --> P3
+    end
+
+    subgraph CANNON["Cannon.update() — được gọi tự động"]
+        C1["Quay về hướng Player"]
+        C2["shootTimer tăng đến 420 ticks"]
+        C3["Bắn Projectile vào danh sách đạn"]
+        C1 --> C2 --> C3
+    end
+
+    style PLAYING fill:#0d1f3a,color:#90c8ff,stroke:#3366aa
+    style PIG     fill:#0d2a0d,color:#aaffaa,stroke:#336633
+    style CANNON  fill:#2a1a0d,color:#ffccaa,stroke:#884400
 ```
 
 **So sánh — nếu không dùng Polymorphism:**
@@ -458,19 +475,36 @@ Player tấn công Cannon vẫn gọi `cannon.hurt(1)` giống như gọi `pig.h
 
 ### 4.4 Runtime Polymorphism — Minh họa JVM dispatch
 
+JVM tự quyết định gọi method nào dựa trên **kiểu thực tế** của object lúc runtime — không phải kiểu được khai báo (`Enemy`). Cùng 1 lời gọi `e.hurt(1)`, nhưng kết quả hoàn toàn khác:
+
 ```mermaid
-graph TD
+flowchart TD
     A["player.checkAttackHit(enemies)"]
-    B["for Enemy e : enemies"]
-    C{"e thực sự là gì?"}
-    D["e instanceof Pig\n→ gọi Pig.hurt(1)"]
-    E["e instanceof Cannon\n→ gọi Cannon.hurt(1)"]
-    F["Pig mất 1 HP\n→ chuyển HIT state"]
-    G["Cannon flash trắng\nnhưng HP không đổi"]
+    B["for Enemy e : enemies\ne.hurt(1)"]
+    A --> B
+    B --> C{"JVM kiểm tra\nkiểu thực sự của e"}
 
-    A --> B --> C
-    C --> D --> F
-    C --> E --> G
+    C -->|"e là Pig"| PIG
+    C -->|"e là Cannon"| CANNON
+
+    subgraph PIG["Pig.hurt(1) — có thể chết"]
+        P1["super.hurt(1)\ncurrentHealth--"]
+        P2{"currentHealth <= 0?"}
+        P3["alive = false\nstate = PIG_DEAD\nchờ remove khỏi list"]
+        P4["state = PIG_HIT\nphát animation bị đánh"]
+        P1 --> P2
+        P2 -->|"Có"| P3
+        P2 -->|"Không"| P4
+    end
+
+    subgraph CANNON["Cannon.hurt(1) — bất tử"]
+        C1["KHÔNG gọi super.hurt()\nHP không bao giờ giảm"]
+        C2["hitFlashTick = 20\nshakeTick = 16"]
+        C3["Flash trắng và rung lắc\nCannon vẫn tiếp tục bắn"]
+        C1 --> C2 --> C3
+    end
+
+    style PIG    fill:#0d2a0d,color:#aaffaa,stroke:#336633
+    style CANNON fill:#2a1a0d,color:#ffccaa,stroke:#884400
+    style C      fill:#3a2800,color:#ffd700,stroke:#cc8800
 ```
-
-JVM tự quyết định gọi method nào dựa trên **kiểu thực tế** của object lúc runtime — không phải kiểu được khai báo (`Enemy`).
