@@ -343,17 +343,22 @@ class Playing implements Updatable, Drawable, KeyHandler, MouseHandler {
 ### Áp dụng tốt: `Playing` phụ thuộc vào `Enemy` (abstract)
 
 ```mermaid
-graph TD
+flowchart TD
     Playing["Playing.java\n(High-level module)"]
-    Enemy["Enemy.java\n(Abstraction)"]
-    Pig["Pig.java\n(Detail / Low-level)"]
-    Cannon["Cannon.java\n(Detail / Low-level)"]
+    Enemy["Enemy.java\n(Abstraction — abstract class)"]
+    Pig["Pig.java\n(Low-level / Detail)"]
+    Cannon["Cannon.java\n(Low-level / Detail)"]
 
-    Playing -->|"phụ thuộc vào"| Enemy
-    Pig -->|"implement"| Enemy
-    Cannon -->|"implement"| Enemy
-    Playing -.->|"KHÔNG biết đến"| Pig
-    Playing -.->|"KHÔNG biết đến"| Cannon
+    Playing -->|phụ thuộc vào| Enemy
+    Pig -->|extends| Enemy
+    Cannon -->|extends| Enemy
+    Playing -.->|không biết đến| Pig
+    Playing -.->|không biết đến| Cannon
+
+    style Playing fill:#0d1f3a,color:#90c8ff,stroke:#3366aa
+    style Enemy   fill:#3a2800,color:#ffd700,stroke:#cc8800
+    style Pig     fill:#1a3a1a,color:#aaffaa,stroke:#336633
+    style Cannon  fill:#1a3a1a,color:#aaffaa,stroke:#336633
 ```
 
 ```java
@@ -370,19 +375,22 @@ private CopyOnWriteArrayList<Enemy> enemies; // List<Enemy>, không phải List<
 ### Áp dụng tốt: `Game` phụ thuộc vào `State` (abstract)
 
 ```mermaid
-graph TD
+flowchart TD
     Game["Game.java\n(High-level)"]
-    State["State.java\n(Abstraction)"]
+    State["State.java\n(Abstraction — abstract class)"]
     Menu["Menu.java"]
     Playing["Playing.java"]
     Paused["Paused.java"]
     GameOver["GameOver.java"]
 
-    Game -->|"owns references to"| State
-    State <|-- Menu
-    State <|-- Playing
-    State <|-- Paused
-    State <|-- GameOver
+    Game -->|depends on| State
+    Menu -->|extends| State
+    Playing -->|extends| State
+    Paused -->|extends| State
+    GameOver -->|extends| State
+
+    style Game  fill:#0d1f3a,color:#90c8ff,stroke:#3366aa
+    style State fill:#3a2800,color:#ffd700,stroke:#cc8800
 ```
 
 `Game` dispatch qua `Gamestate.state` enum — nó biết đang ở "playing" nhưng không gọi trực tiếp `playing.update()` trong mọi trường hợp. Thay vào đó, tất cả states đều được dispatch qua cùng một cơ chế switch.
