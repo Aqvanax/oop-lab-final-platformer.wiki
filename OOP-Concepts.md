@@ -88,7 +88,7 @@ Sơ đồ dưới thể hiện ý tưởng cốt lõi: **Playing.java chỉ th�
 
 ```mermaid
 flowchart LR
-    subgraph EXT["Playing.java — chi nhin thay day"]
+    subgraph EXT["Playing.java — nhìn thấy"]
         A1["setJump(true)"]
         A2["takeDamage()"]
         A3["update(lvlData)"]
@@ -101,10 +101,10 @@ flowchart LR
     A3 --> JB
     A3 --> INV
 
-    subgraph INT["Ben trong Player class  —  private, Outside KHONG the cham vao"]
-        CT["COYOTE TIME\nprivate coyoteTimer\nprivate COYOTE_TIME = 6\n\nSau khi buoc ra khoi mep:\nvan co the nhan 6 ticks de nhan nhay"]
-        JB["JUMP BUFFER\nprivate jumpBufferTimer\nprivate JUMP_BUFFER_TIME = 8\n\nNhay 8 ticks truoc khi cham dat:\ngame tu dong kich hoat khi cham san"]
-        INV["INVINCIBILITY FRAMES\nprivate invincible\nprivate invincibleTick\nprivate INVINCIBLE_DURATION = 90\n\nSau khi bi danh: mien dich 90 ticks\nkhong mat them mang lien tiep"]
+    subgraph INT["Ben trong Player class  —  private, Outside KHÔNG thể chạm vào"]
+        CT["COYOTE TIME\nprivate coyoteTimer\nprivate COYOTE_TIME = 6\n\nSau khi bước ra khỏi mép:\nvẫn có thể nhận 6 ticks để nhấn nhảy"]
+        JB["JUMP BUFFER\nprivate jumpBufferTimer\nprivate JUMP_BUFFER_TIME = 8\n\nNhảy 8 ticks trước khi chạm đất:\ngame tự động kích hoạt khi chạm sàn"]
+        INV["INVINCIBILITY FRAMES\nprivate invincible\nprivate invincibleTick\nprivate INVINCIBLE_DURATION = 90\n\nSau khi bị đánh: miễn dịch 90 ticks\nkhông mất thêm mạng liên tiếp"]
     end
 
     style EXT fill:#0d2a0d,color:#90ee90,stroke:#44aa44
