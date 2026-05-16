@@ -33,7 +33,7 @@
 ### Gameplay Flow
 
 ```
-[Menu] --"Play"--> [Playing] --"thắng cả 3 màn"--> [GameOver: Victory]
+[Menu] --"Play"--> [Playing] --"thắng tất cả các màn"--> [GameOver: Victory]
                       |
                    "hết mạng"
                       |
