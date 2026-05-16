@@ -25,9 +25,9 @@
 |-----------|---------|
 | Ngôn ngữ | Java (JDK 11+) |
 | Framework UI | AWT / Swing |
-| Số màn chơi | 3 levels |
+| Số màn chơi | 1 level |
 | Nhân vật chính | King Human |
-| Kẻ thù | Pig (tuần tra) · Cannon (pháo tự động) |
+| Kẻ thù | Pig (tuần tra) |
 | Điều khiển | WASD / Space: di chuyển · J / Click chuột trái: tấn công · E: tương tác cửa · Esc: tạm dừng |
 
 ### Gameplay Flow
