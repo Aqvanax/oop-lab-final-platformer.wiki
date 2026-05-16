@@ -84,18 +84,34 @@ public abstract void keyPressed(KeyEvent e);
 
 `Player` là ví dụ điển hình nhất về Encapsulation trong dự án. Các kỹ thuật game phức tạp được **ẩn hoàn toàn** bên trong class — bên ngoài chỉ cần gọi `player.update()` và `player.render()`.
 
-#### Coyote Time (Thời gian ân huệ nhảy)
+Sơ đồ dưới thể hiện ý tưởng cốt lõi: **Playing.java chỉ thấy 3 methods đơn giản (xanh lá), toàn bộ cơ chế phức tạp nằm ẩn bên trong (vàng) và không thể truy cập từ ngoài**.
 
 ```mermaid
-sequenceDiagram
-    participant Outside as Playing.java
-    participant Player
+flowchart LR
+    subgraph EXT["Playing.java — chi nhin thay day"]
+        A1["setJump(true)"]
+        A2["takeDamage()"]
+        A3["update(lvlData)"]
+    end
 
-    Outside->>Player: setLeft(true) / setRight(true)
-    Outside->>Player: setJump(true)
-    Note over Player: Bên trong Player xử lý\ncoyoteTimer hoàn toàn\n— Outside không biết\ncoyoteTimer tồn tại
-    Player->>Player: updatePhysics() kiểm tra\ncoyoteTimer > 0 để cho phép nhảy
-    Player-->>Outside: (không trả về gì — Player tự lo)
+    A1 --> CT
+    A1 --> JB
+    A2 --> INV
+    A3 --> CT
+    A3 --> JB
+    A3 --> INV
+
+    subgraph INT["Ben trong Player class  —  private, Outside KHONG the cham vao"]
+        CT["COYOTE TIME\nprivate coyoteTimer\nprivate COYOTE_TIME = 6\n\nSau khi buoc ra khoi mep:\nvan co the nhan 6 ticks de nhan nhay"]
+        JB["JUMP BUFFER\nprivate jumpBufferTimer\nprivate JUMP_BUFFER_TIME = 8\n\nNhay 8 ticks truoc khi cham dat:\ngame tu dong kich hoat khi cham san"]
+        INV["INVINCIBILITY FRAMES\nprivate invincible\nprivate invincibleTick\nprivate INVINCIBLE_DURATION = 90\n\nSau khi bi danh: mien dich 90 ticks\nkhong mat them mang lien tiep"]
+    end
+
+    style EXT fill:#0d2a0d,color:#90ee90,stroke:#44aa44
+    style INT fill:#2a1800,color:#ffcc77,stroke:#aa6600
+    style CT  fill:#1a1200,color:#ffe088,stroke:#886600
+    style JB  fill:#1a1200,color:#ffe088,stroke:#886600
+    style INV fill:#1a1200,color:#ffe088,stroke:#886600
 ```
 
 ```java
