@@ -447,5 +447,3 @@ Với cách này, `Playing` chỉ biết `Enemy` — `EnemyFactory` là nơi duy
 | **LSP** | ✅ Tốt | Pig và Cannon đều thay thế được Enemy trong List; mọi State thay thế được nhau | Cannon.hurt() không giảm HP — tinh tế nhưng không phá vỡ contract |
 | **ISP** | ⚠️ Chấp nhận được | — | State abstract bắt mọi subclass implement 8 methods, Menu/Paused có empty implementations |
 | **DIP** | ✅ Phần lớn tốt | Playing phụ thuộc Enemy (abstract); Game phụ thuộc State (abstract) | Playing trực tiếp `new Pig()`, `new Cannon()` — vi phạm ở creation point |
-
-**Nhận xét chung:** Với một dự án game lab trong môi trường học thuật, mức độ áp dụng SOLID này là tốt. Các vi phạm đều là trade-off có ý thức và có thể giải thích được, không phải do thiếu hiểu biết về nguyên tắc.
