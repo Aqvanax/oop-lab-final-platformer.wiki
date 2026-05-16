@@ -1,6 +1,6 @@
 # OOP Platformer — Project Wiki
 
-> **Môn học:** Lập trình Hướng đối tượng — HK2 2025-2026, HCMIU
+> **Môn học:** OOP — HK2 2025-2026, HCMIU
 >
 > **Mục đích tài liệu này:** Giải thích toàn bộ thiết kế phần mềm của dự án — từ kiến trúc tổng thể, cách áp dụng các nguyên tắc OOP, Design Pattern, đến SOLID principles — dành cho người đã biết các khái niệm OOP cơ bản.
 
