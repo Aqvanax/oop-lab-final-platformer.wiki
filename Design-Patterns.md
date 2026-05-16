@@ -457,7 +457,7 @@ Input (bàn phím, chuột) xảy ra trên **Event Dispatch Thread** của Swing
 ```mermaid
 flowchart TD
     subgraph EDT["Swing EDT — Event Dispatch Thread"]
-        INPUT(["Nguoi dung nhan phim\nhoac click chuot"])
+        INPUT(["Người dùng nhấn phím\nhoặc click chuột"])
         INPUT --> KI["KeyboardInputs / MouseInputs\nimplements KeyListener, MouseListener"]
         KI --> ROUTE{"Gamestate.state?"}
         ROUTE -->|PLAYING| PK["playing.keyPressed(e)"]
@@ -466,14 +466,14 @@ flowchart TD
         PK --> FLAG["player.setJump(true)\nplayer.setLeft(true)\njumpPressed = true"]
     end
 
-    FLAG -->|"Ghi vao Player object (shared state)"| READ
+    FLAG -->|"Ghi vào Player object (shared state)"| READ
 
-    subgraph GT["Game Thread — 120 lan / giay"]
+    subgraph GT["Game Thread — 120 lần / giây"]
         LOOP(["Game.run()\nFixed-timestep loop"])
         LOOP --> UPD["playing.update()"]
-        UPD --> READ["player.update(lvlData)\nDoc flag tu Player object"]
+        UPD --> READ["player.update(lvlData)\nDoc flag từ Player object"]
         READ --> PHY["jumpPressed = true\n-> velocityY = JUMP_SPEED\n-> inAir = true"]
-        PHY --> ANI["Cap nhat vi tri, Gravity\nAnimation, Collision"]
+        PHY --> ANI["Cập nhật vị trí, Gravity\nAnimation, Collision"]
         ANI --> LOOP
     end
 
