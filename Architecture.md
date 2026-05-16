@@ -136,27 +136,27 @@ classDiagram
 
 ```mermaid
 graph LR
-    MainClass -->|"new"| Game
-    Game -->|"owns"| GamePanel
-    Game -->|"owns"| Menu
-    Game -->|"owns"| Playing
-    Game -->|"owns"| Paused
-    Game -->|"owns"| GameOver
-    Playing -->|"owns"| Player
-    Playing -->|"owns"| LevelManager
-    Playing -->|"owns\n(List)"| Enemy
-    Playing -->|"owns\n(List)"| Projectile
-    Playing -->|"owns"| Door
-    Enemy <|.. Pig
-    Enemy <|.. Cannon
+    MainClass -->|new| Game
+    Game -->|owns| GamePanel
+    Game -->|owns| Menu
+    Game -->|owns| Playing
+    Game -->|owns| Paused
+    Game -->|owns| GameOver
+    Playing -->|owns| Player
+    Playing -->|owns| LevelManager
+    Playing -->|"owns List"| Enemy
+    Playing -->|"owns List"| Projectile
+    Playing -->|owns| Door
+    Pig -.->|extends| Enemy
+    Cannon -.->|extends| Enemy
     Cannon -->|"adds to"| Projectile
-    Player -->|"uses"| HelpMethods
-    Enemy -->|"uses"| HelpMethods
-    LevelManager -->|"uses"| TmxLoader
-    LevelManager -->|"uses"| LoadSave
-    Player -->|"calls"| AudioManager
-    Pig -->|"calls"| AudioManager
-    Cannon -->|"calls"| AudioManager
+    Player -->|uses| HelpMethods
+    Enemy -->|uses| HelpMethods
+    LevelManager -->|uses| TmxLoader
+    LevelManager -->|uses| LoadSave
+    Player -->|calls| AudioManager
+    Pig -->|calls| AudioManager
+    Cannon -->|calls| AudioManager
 ```
 
 > **Quy tắc quan trọng:** Package `utilz` là lớp hạ tầng — nó không import gì từ các package khác. Mọi class đều có thể dùng `utilz`, nhưng `utilz` không biết gì về `Player`, `Enemy`, hay `Playing`.
