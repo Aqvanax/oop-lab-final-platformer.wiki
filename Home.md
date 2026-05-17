@@ -1,132 +1,79 @@
-# OOP Platformer — Project Wiki
+# Kings and Pigs Platformer — Wiki Home
 
-> **Môn học:** OOP — HK2 2025-2026, HCMIU
->
-> **Mục đích tài liệu này:** Giải thích toàn bộ thiết kế phần mềm của dự án — từ kiến trúc tổng thể, cách áp dụng các nguyên tắc OOP, Design Pattern, đến SOLID principles — dành cho người đã biết các khái niệm OOP cơ bản.
+A 2D side-scrolling platformer built in Java (AWT/Swing) for the Object-Oriented Programming Lab Final — HK2 2025-2026, HCMIU. No external game engine is used; all physics, rendering, and audio are implemented from scratch.
 
 ---
 
-## Mục lục (Table of Contents)
+## Table of Contents
 
-| Trang | Nội dung |
-|-------|----------|
-| **[Architecture](Architecture)** | Sơ đồ package, class hierarchy, luồng hoạt động game loop và rendering pipeline |
-| **[OOP Concepts](OOP-Concepts)** | Abstraction · Encapsulation · Inheritance · Polymorphism trong code thực tế |
-| **[Design Patterns](Design-Patterns)** | State Pattern · Template Method · Game Loop Pattern · Singleton-like |
-| **[SOLID Principles](SOLID-Principles)** | Phân tích đầy đủ 5 nguyên tắc SRP · OCP · LSP · ISP · DIP |
+- [Architecture](Architecture) — Package structure, class hierarchy, game loop, rendering pipeline
+- [OOP Concepts](OOP-Concepts) — Abstraction, Encapsulation, Inheritance, Polymorphism
+- [Design Patterns](Design-Patterns) — State, Template Method, Game Loop, AudioManager, Input handling
+- [SOLID Principles](SOLID-Principles) — SRP, OCP, LSP, ISP, DIP analysis
 
 ---
 
-## Giới thiệu dự án (Project Overview)
-
-**Kings and Pigs Platformer** là game 2D side-scrolling viết bằng Java thuần, không dùng game engine bên ngoài.
-
-| Thuộc tính | Giá trị |
-|-----------|---------|
-| Ngôn ngữ | Java (JDK 11+) |
-| Framework UI | AWT / Swing |
-| Số màn chơi | 1 level |
-| Nhân vật chính | King Human |
-| Kẻ thù | Pig (tuần tra) |
-| Điều khiển | WASD / Space: di chuyển · J / Click chuột trái: tấn công · E: tương tác cửa · Esc: tạm dừng |
-
-### Gameplay Flow
-
-```
-[Menu] --"Play"--> [Playing] --"thắng tất cả các màn"--> [GameOver: Victory]
-                      |
-                   "hết mạng"
-                      |
-                  [GameOver: Lose]
-                      |
-                   "Retry"
-                      |
-                  [Playing] (reset)
-```
-
----
-
-## Kiến trúc package tổng quan
-
-```mermaid
-graph TD
-    main["📦 main\nGame · GamePanel · GameWindow · MainClass"]
-    gamestates["📦 gamestates\nState · Menu · Playing\nPaused · GameOver · Gamestate"]
-    entities["📦 entities\nEntity · Player · Enemy\nPig · Cannon"]
-    objects["📦 objects\nProjectile · Door"]
-    levels["📦 levels\nLevel · LevelManager"]
-    inputs["📦 inputs\nKeyboardInputs · MouseInputs"]
-    ui["📦 ui\nGameOverlay"]
-    utilz["📦 utilz\nConstants · HelpMethods\nLoadSave · AudioManager · TmxLoader"]
-
-    main -->|"điều phối"| gamestates
-    main -->|"nhận input"| inputs
-    inputs -->|"gọi lệnh"| gamestates
-    gamestates -->|"cập nhật"| entities
-    gamestates -->|"cập nhật"| objects
-    gamestates -->|"tải map"| levels
-    gamestates -->|"vẽ HUD"| ui
-    entities -->|"dùng"| utilz
-    levels -->|"dùng"| utilz
-    gamestates -->|"dùng"| utilz
-```
-
----
-
-## Các kỹ thuật nổi bật trong dự án
-
-| Kỹ thuật | Class áp dụng | Vấn đề giải quyết |
-|----------|--------------|-------------------|
-| **State Pattern** | `Game` + `Gamestate` + `State` | Quản lý trạng thái game (menu/playing/paused) không dùng if-else phức tạp |
-| **Template Method Pattern** | `Enemy` → `Pig`, `Cannon` | Tái sử dụng logic chung (gravity, collision) giữa các loại kẻ thù |
-| **Fixed-timestep Game Loop** | `Game.run()` | Physics ổn định 120 UPS bất kể FPS — tránh micro-bouncing |
-| **Binary Collision Layer** | `HelpMethods.isSolid()` | Tách layer visual tiles khỏi layer va chạm — dễ thêm tilesets mới |
-| **Coyote Time** | `Player.coyoteTimer` | Nhảy được trong 6 ticks sau khi bước ra khỏi mép — game feel tốt hơn |
-| **Jump Buffer** | `Player.jumpBufferTimer` | Queue lệnh nhảy 8 ticks trước khi chạm đất — responsive controls |
-| **Invincibility Frames** | `Player.invincible` | Miễn dịch tạm thời sau khi bị đánh — tránh mất nhiều mạng liên tiếp |
-| **Procedural Audio** | `AudioManager` | Tạo âm thanh 8-bit bằng code toán học, không cần file âm thanh |
-| **Sprite Sheet Loading** | `LoadSave` + `Player/Pig/Cannon` | Đọc và cắt sprite từ PNG sheet — dùng chung cho mọi entity |
-| **TMX Map Support** | `TmxLoader` | Đọc file map XML từ Tiled editor — Level 1 được thiết kế bằng GUI |
-
----
-
-## Cấu trúc file source
+## Package Overview
 
 ```
 src/
-├── main/
-│   ├── MainClass.java      ← Entry point: khởi tạo Game
-│   ├── Game.java           ← Game loop + điều phối states
-│   ├── GamePanel.java      ← JPanel: nơi vẽ frame
-│   └── GameWindow.java     ← JFrame: cửa sổ game
-├── gamestates/
-│   ├── Gamestate.java      ← Enum: MENU, PLAYING, PAUSED, GAME_OVER, QUIT
-│   ├── State.java          ← Abstract base class cho mọi game state
-│   ├── Menu.java           ← Màn hình chính
-│   ├── Playing.java        ← Logic game chính (camera, enemies, physics)
-│   ├── Paused.java         ← Màn hình tạm dừng
-│   └── GameOver.java       ← Màn hình thắng/thua
-├── entities/
-│   ├── Entity.java         ← Abstract: x, y, hitbox, health
-│   ├── Player.java         ← King: physics, animation, attack, mechanics
-│   ├── Enemy.java          ← Abstract: AI chung (gravity, patrol helpers)
-│   ├── Pig.java            ← Kẻ thù tuần tra
-│   └── Cannon.java         ← Pháo tự động, bất tử
-├── objects/
-│   ├── Projectile.java     ← Đạn pháo
-│   └── Door.java           ← Cửa ra cấp độ
-├── levels/
-│   ├── Level.java          ← Dữ liệu 1 màn: tile data, spawn, collision layer
-│   └── LevelManager.java   ← Quản lý 3 màn, load/next/reset
-├── inputs/
-│   ├── KeyboardInputs.java ← Lắng nghe bàn phím → gọi Playing/Game
-│   └── MouseInputs.java    ← Lắng nghe chuột → gọi Playing/Game
-├── ui/
-│   └── GameOverlay.java    ← Vẽ HUD: lives, health bar
-└── utilz/
-    ├── Constants.java      ← Hằng số toàn cục: TILE_SIZE, GRAVITY, SCALE...
-    ├── HelpMethods.java    ← Thuật toán va chạm AABB
-    ├── LoadSave.java       ← Đọc ảnh sprite từ classpath
-    ├── AudioManager.java   ← Sinh âm thanh procedurally
-    └── TmxLoader.java      ← Parse XML map từ Tiled
+├── main/        Game, GamePanel, GameWindow, MainClass  — entry point and game loop
+├── gamestates/  Menu, Playing, Paused, GameOver, State, Gamestate  — state machine
+├── entities/    Entity, Player, Enemy, Pig, Cannon  — all game actors
+├── objects/     Door, Projectile  — interactive world objects
+├── levels/      Level, LevelManager  — tile map loading and management
+├── inputs/      KeyboardInputs, MouseInputs  — event delegation
+├── ui/          GameOverlay  — HUD (lives, level indicator)
+├── utilz/       Constants, HelpMethods, LoadSave, AudioManager, TmxLoader
+└── tools/       SpriteAnalyzer, DecoAnalyzer, QuickCheck  — dev utilities
 ```
+
+---
+
+## Key Technical Constants
+
+| Constant | Value | Source |
+|---|---|---|
+| Game resolution | 640 × 448 px | `Constants.GAME_WIDTH/HEIGHT` |
+| Tile size | 32 px | `Constants.TILE_SIZE` |
+| Logic rate | 120 UPS | `Game.UPS_SET` |
+| Render rate | 60 FPS | `Game.FPS_SET` |
+| Gravity | 0.13f / tick | `Constants.GRAVITY` |
+| Max fall speed | 6.0f px/tick | `Constants.MAX_FALL_SPEED` |
+| Jump speed | −6.5f px/tick | `Constants.JUMP_SPEED` |
+| Fall gravity multiplier | 1.5× | `Constants.FALL_GRAVITY_MULT` |
+| Player walk speed | 1.3f px/tick | `PlayerConstants.WALK_SPEED` |
+| Player max lives | 3 | `PlayerConstants.MAX_LIVES` |
+| Coyote time | 6 ticks | `Player.COYOTE_TIME` |
+| Jump buffer | 8 ticks | `Player.JUMP_BUFFER_TIME` |
+| Invincibility duration | 90 ticks | `Player.INVINCIBLE_DURATION` |
+| Pig patrol range | 5 tiles | `EnemyConstants.PIG_PATROL_RANGE` |
+| Cannon shoot delay | 420 ticks (3.5 s) | `EnemyConstants.CANNON_SHOOT_DELAY` |
+
+---
+
+## Notable Techniques
+
+| Technique | Where |
+|---|---|
+| Fixed-timestep game loop (120 UPS / 60 FPS) | `Game.startGameLoop()` |
+| State Pattern for screen management | `gamestates/` package |
+| Template Method for enemy AI skeleton | `Enemy` abstract class |
+| Coyote time + jump buffering | `Player.updatePhysics()` |
+| Procedural audio (no WAV files) | `AudioManager` |
+| TMX map loading (Tiled) | `TmxLoader`, `LevelManager` |
+| AABB collision detection | `HelpMethods` |
+| Thread-safe enemy/projectile lists | `CopyOnWriteArrayList` in `Playing` |
+
+---
+
+## Controls
+
+| Key | Action |
+|---|---|
+| `A` / `D` | Move left / right |
+| `W` / `Space` | Jump |
+| `J` | Attack |
+| `E` | Interact with door (advance level) |
+| `Esc` | Pause |
+| Left Click | Attack |

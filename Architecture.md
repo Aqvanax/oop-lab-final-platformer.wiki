@@ -1,320 +1,144 @@
-# Architecture — Kiến trúc tổng thể
+# Architecture
 
-## 1. Class Hierarchy — Sơ đồ kế thừa
+## Class Hierarchy
 
-Đây là toàn bộ cây kế thừa của dự án. Hai nhánh quan trọng nhất là **Entity** (mọi vật thể trong game) và **State** (mọi trạng thái game).
+### Entity tree
 
-```mermaid
-classDiagram
-    class Entity {
-        <<abstract>>
-        #float x, y
-        #int maxHealth, currentHealth
-        #boolean alive
-        #Rectangle2D.Float hitbox
-        +hurt(damage) void
-        +isAlive() boolean
-        +getHitbox() Rectangle2D.Float
-        #initHitbox(w, h) void
-        #updateHitbox() void
-    }
-
-    class Player {
-        -BufferedImage[][] animations
-        -boolean left, right, attacking
-        -boolean inAir, invincible
-        -int coyoteTimer, jumpBufferTimer
-        -int invincibleTick, hitFlashTick
-        -float velocityY
-        +update(lvlData) void
-        +render(g, xLvlOffset) void
-        +takeDamage() void
-        +checkAttackHit(enemies) void
-        +respawn(x, y) void
-        +setJump(pressed) void
-    }
-
-    class Enemy {
-        <<abstract>>
-        #int aniTick, aniIndex, aniSpeed
-        #int state
-        #boolean inAir
-        #float velocityY, spawnX
-        #int walkDir
-        #boolean shouldRemove
-        #applyGravity(lvlData) void
-        #isWalkableTileAhead(lvlData) boolean
-        #isWallAhead(lvlData) boolean
-        +update(lvlData, player)* void
-        +draw(g, xLvlOffset)* void
-    }
-
-    class Pig {
-        -BufferedImage[][] animations
-        -int attackCooldown
-        -boolean moving
-        -patrol(lvlData) void
-        -updateState(player) void
-        -tryHitPlayer(player) void
-        +update(lvlData, player) void
-        +draw(g, xLvlOffset) void
-        +hurt(damage) void
-    }
-
-    class Cannon {
-        -BufferedImage[][] animations
-        -int shootTimer, shootDir
-        -List~Projectile~ projectiles
-        -int hitFlashTick, shakeTick
-        -shoot() void
-        +update(lvlData, player) void
-        +draw(g, xLvlOffset) void
-        +hurt(damage) void
-    }
-
-    Entity <|-- Player
-    Entity <|-- Enemy
-    Enemy <|-- Pig
-    Enemy <|-- Cannon
+```
+Entity  (abstract)
+│   x, y, maxHealth, currentHealth, alive, hitbox
+│   hurt(damage), isAlive(), getHitbox()
+│
+├── Player
+│       coyoteTimer, jumpBufferTimer, invincible
+│       update(lvlData), render(g, xLvlOffset)
+│       takeDamage(), checkAttackHit(enemies), respawn()
+│
+└── Enemy  (abstract)
+        state, walkDir, spawnX, shouldRemove
+        applyGravity(lvlData)
+        abstract update(lvlData, player)
+        abstract draw(g, xLvlOffset)
+        │
+        ├── Pig
+        │       patrol(), tryHitPlayer(), ATTACK_COOLDOWN = 80 ticks
+        │       HP = 2, attack hits at animation frame 2
+        │
+        └── Cannon
+                immortal (Integer.MAX_VALUE HP)
+                tracks player direction every tick
+                shoots every 420 ticks (3.5 s)
+                hurt() only triggers flash + shake (no HP loss)
 ```
 
-```mermaid
-classDiagram
-    class State {
-        <<abstract>>
-        #Game game
-        +update()* void
-        +draw(g)* void
-        +keyPressed(e)* void
-        +keyReleased(e)* void
-        +mouseClicked(e)* void
-        +mousePressed(e)* void
-        +mouseReleased(e)* void
-        +mouseMoved(e)* void
-    }
+### State tree
 
-    class Menu {
-        -List~Star~ stars
-        +update() void
-        +draw(g) void
-    }
-
-    class Playing {
-        -Player player
-        -LevelManager levelManager
-        -List~Enemy~ enemies
-        -List~Projectile~ projectiles
-        -Door door
-        -int xLvlOffset
-        +update() void
-        +draw(g) void
-        +setPlayerDead() void
-        +resetAll() void
-    }
-
-    class Paused {
-        +update() void
-        +draw(g) void
-    }
-
-    class GameOver {
-        -boolean victory
-        +update() void
-        +draw(g) void
-        +setVictory(v) void
-    }
-
-    State <|-- Menu
-    State <|-- Playing
-    State <|-- Paused
-    State <|-- GameOver
 ```
+State  (abstract class)
+│   8 abstract methods: update(), draw(Graphics),
+│   keyPressed, keyReleased, mouseClicked,
+│   mousePressed, mouseReleased, mouseMoved
+│
+├── Menu
+├── Playing    — main game logic, camera, enemy management
+├── Paused     — overlay on top of Playing's draw
+└── GameOver   — win / loss screen
+
+Gamestate  (enum)
+    PLAYING | MENU | PAUSED | GAME_OVER | QUIT
+    static field `state` used as global switch
+```
+
+> **Note:** `State` is an **abstract class**, not an interface. All subclasses must implement all 8 abstract methods; some states provide empty bodies for mouse events they don't use.
 
 ---
 
-## 2. Package Dependency — Ai phụ thuộc vào ai?
+## Game Loop
 
-```mermaid
-graph LR
-    MainClass -->|new| Game
-    Game -->|owns| GamePanel
-    Game -->|owns| Menu
-    Game -->|owns| Playing
-    Game -->|owns| Paused
-    Game -->|owns| GameOver
-    Playing -->|owns| Player
-    Playing -->|owns| LevelManager
-    Playing -->|"owns List"| Enemy
-    Playing -->|"owns List"| Projectile
-    Playing -->|owns| Door
-    Pig -.->|extends| Enemy
-    Cannon -.->|extends| Enemy
-    Cannon -->|"adds to"| Projectile
-    Player -->|uses| HelpMethods
-    Enemy -->|uses| HelpMethods
-    LevelManager -->|uses| TmxLoader
-    LevelManager -->|uses| LoadSave
-    Player -->|calls| AudioManager
-    Pig -->|calls| AudioManager
-    Cannon -->|calls| AudioManager
+`Game.startGameLoop()` runs a dedicated thread with a fixed-timestep accumulator:
+
+```
+timePerUpdate = 1_000_000_000 / 120   (120 UPS)
+timePerFrame  = 1_000_000_000 / 60    (60  FPS)
+
+loop:
+  deltaU += elapsed / timePerUpdate
+  deltaF += elapsed / timePerFrame
+
+  while deltaU >= 1:
+    update()          ← game logic, physics, AI
+    deltaU--
+
+  if deltaF >= 1:
+    gamePanel.repaint()   ← render
+    deltaF--
 ```
 
-> **Quy tắc quan trọng:** Package `utilz` là lớp hạ tầng — nó không import gì từ các package khác. Mọi class đều có thể dùng `utilz`, nhưng `utilz` không biết gì về `Player`, `Enemy`, hay `Playing`.
+Physics constants (gravity, jump speed, fall multiplier) are tuned for 120 UPS, ensuring consistent behavior across machines regardless of rendering speed.
 
 ---
 
-## 3. Game Loop — Vòng lặp trò chơi
+## Collision Detection
 
-Game loop là trái tim của mọi game real-time. Dự án này dùng **fixed-timestep loop** — tách biệt logic update (120 lần/giây) với rendering (tối đa 60 FPS).
+`HelpMethods` provides AABB tile collision used by both `Player` and `Enemy`:
 
-```mermaid
-flowchart TD
-    START([Game khởi động\nMain → new Game]) --> INIT
+- `canMoveHere(x, y, w, h, lvlData)` — checks all four corners of the proposed rectangle against the binary collision layer.
+- `isEntityOnFloor(hitbox, lvlData)` — probes one pixel below the entity's bottom edge.
+- `getEntityYPosAboveFloor` / `getEntityXPosNextToWall` — snap positions to tile boundaries when a move is blocked.
 
-    INIT["startGameLoop\nnew Thread(this).start()"]
-    INIT --> TICK
-
-    TICK["Đo thời gian trôi qua\nelapsed = currentTime - previousTime"]
-    TICK --> ACCUM
-
-    ACCUM["Tích lũy delta\ndeltaU += elapsed / timePerUpdate\ndeltaF += elapsed / timePerFrame"]
-    ACCUM --> CHK_U
-
-    CHK_U{"deltaU >= 1?\n(đến lượt update chưa?)"}
-    CHK_U -->|Có| UPDATE
-    CHK_U -->|Không| CHK_F
-
-    UPDATE["update()\nPhysics · AI · Collision Detection\n─────────────────\n120 lần / giây"]
-    UPDATE --> DEC_U["deltaU--"]
-    DEC_U --> CHK_U
-
-    CHK_F{"deltaF >= 1?\n(đến lượt vẽ chưa?)"}
-    CHK_F -->|Có| RENDER
-    CHK_F -->|Không| SLEEP
-
-    RENDER["repaint() → draw(g)\nVẽ background · tiles · enemies · player · HUD\n─────────────────\ntối đa 60 FPS"]
-    RENDER --> DEC_F["deltaF--"]
-    DEC_F --> CHK_F
-
-    SLEEP["Thread.sleep(1ms)\nNhường CPU cho OS"]
-    SLEEP --> TICK
-
-    style UPDATE fill:#1a4a1a,color:#90ee90
-    style RENDER fill:#1a2a4a,color:#87ceeb
-    style CHK_U  fill:#3a2a0a,color:#ffd700
-    style CHK_F  fill:#3a2a0a,color:#ffd700
-    style SLEEP  fill:#2a1a2a,color:#dda0dd
-```
-
-### Tại sao phải tách UPS (120) và FPS (60)?
-
-**Nếu không làm vậy** — dùng `Thread.sleep(16)` cho 60 FPS và gọi `update()` mỗi frame:
-
-```
-// Code đơn giản nhưng CÓ VẤN ĐỀ:
-while (true) {
-    update();       // physics chạy đúng 1 lần
-    repaint();      // rồi vẽ
-    Thread.sleep(16); // rồi ngủ 16ms
-}
-```
-
-**Vấn đề xảy ra:**
-- `Thread.sleep(16)` không chính xác — hệ điều hành có thể sleep 17ms, 18ms, 19ms
-- Trên máy chậm (lag), game update ít hơn → nhân vật di chuyển chậm hơn
-- Physics với `GRAVITY = 0.13f` được cộng mỗi update — nếu số lần update thay đổi, nhân vật nảy lên/rơi xuống không đồng đều → **Micro-bouncing** (nhân vật rung lắc trên mặt đất)
-
-**Giải pháp trong dự án** (`Game.java:run()`):
-```java
-double timePerUpdate = 1_000_000_000.0 / UPS_SET; // 120 UPS
-double deltaU = 0;
-
-while (true) {
-    long currentTime = System.nanoTime();
-    deltaU += (currentTime - previousTime) / timePerUpdate;
-    // ...
-    if (deltaU >= 1) {
-        update();  // chạy đúng 120 lần/giây dù FPS bao nhiêu
-        deltaU--;
-    }
-}
-```
+The collision layer (`int[][]`) stores only `0` (air) or `1` (solid), kept separate from the visual tile indices to avoid coupling rendering data with physics.
 
 ---
 
-## 4. Rendering Pipeline — Thứ tự vẽ
+## Camera System
 
-Thứ tự vẽ (draw order) rất quan trọng — object nào vẽ sau sẽ đè lên object vẽ trước.
-
-```mermaid
-graph TD
-    A["1. Background\n(bầu trời gradient + lâu đài silhouette)\ndrawBackground()"] -->
-    B["2. Tiles / Map\nlevelManager.draw(g, xLvlOffset)"] -->
-    C["3. Door\ndoor.draw(g, xLvlOffset)"] -->
-    D["4. Projectiles (đạn pháo)\nfor projectile : projectiles"] -->
-    E["5. Enemies (Pig, Cannon)\nfor enemy : enemies"] -->
-    F["6. Player (King)\nplayer.render(g, xLvlOffset)"] -->
-    G["7. HUD / UI Overlay\noverlay.draw(g, player)\n(lives, health bar, level info)"]
-```
-
-**Tại sao Door phải vẽ sau Tiles nhưng trước Enemy?**
-- Nếu Door vẽ trước Tiles → các ô gạch sẽ đè lên cửa → cửa bị ẩn
-- Nếu Door vẽ sau Enemy → Enemy sẽ bị đè bởi cửa → kẻ thù biến mất sau cửa
-
----
-
-## 5. Camera System — Hệ thống camera cuộn
-
-Game có map rộng hơn màn hình. Camera theo dõi nhân vật bằng cách tính `xLvlOffset` — khoảng cách map cần dịch sang trái khi vẽ.
-
-```mermaid
-graph LR
-    A["Player di chuyển\nra gần biên phải/trái\n(35% hoặc 65% màn hình)"]
-    B["checkCloseToBorder()\ntính toán delta\nxLvlOffset mới"]
-    C["Clamp: 0 ≤ xLvlOffset ≤ maxLvlOffsetX"]
-    D["Mọi object vẽ với\n(x - xLvlOffset)"]
-    A --> B --> C --> D
-```
+The scrolling camera in `Playing` tracks the player's center within a viewport band:
 
 ```java
-// Playing.java — checkCloseToBorder()
-float playerCenter = player.getHitbox().x + (player.getHitbox().width / 2f);
-float diff = playerCenter - xLvlOffset;
-
-if (diff > rightBorder)       // nhân vật gần mép phải
-    xLvlOffset += diff - rightBorder;
-else if (diff < leftBorder)   // nhân vật gần mép trái
-    xLvlOffset += diff - leftBorder;
+private int xLvlOffset;                           // integer pixel offset
+private int leftBorder  = (int)(0.35 * GAME_WIDTH);   // 224 px
+private int rightBorder = (int)(0.65 * GAME_WIDTH);   // 416 px
 ```
 
-**Dùng `float` (không phải `int`) để tránh Sub-pixel shimmer:** Nếu `xLvlOffset` là `int`, mỗi pixel camera dịch chuyển là 1px nguyên — khi nhân vật đi tốc độ `1.3f px/update`, camera phải "nhảy" 1px rồi đứng yên, tạo hiệu ứng giật nhẹ. Dùng `float` thì camera trượt mượt mà.
+When the player's center exits the band, `xLvlOffset` adjusts by the exact pixel difference, then clamps to `[0, maxLvlOffsetX]`. `xLvlOffset` is an **`int`**; smooth appearance comes from the 120 UPS update rate, not floating-point accumulation.
 
 ---
 
-## 6. Collision Detection — Phát hiện va chạm
+## Rendering Pipeline
 
-Hệ thống va chạm dùng phương pháp **AABB (Axis-Aligned Bounding Box)** với **Binary Collision Layer**.
+`Playing.draw()` renders layers in this order to achieve correct visual depth:
 
-```mermaid
-graph TD
-    A["Level.tmx / Level data"] -->|"TmxLoader phân tích"| B["collisionLayer: int[][]"]
-    B -->|"0 = không cản\n1 = cản đường"| C["HelpMethods.isSolid(x, y, layer)"]
-    C --> D["canMoveHere(x, y, w, h, layer)\nKiểm tra 4 góc hitbox"]
-    D -->|"true"| E["Entity di chuyển đến vị trí mới"]
-    D -->|"false"| F["getEntityXPosNextToWall()\nhoặc getEntityYPosAboveFloor()\nĐẩy entity về sát tường/sàn"]
+| Order | Content | Method |
+|---|---|---|
+| 1 | Gradient sky + castle silhouette (cached `BufferedImage`) | `drawBackground()` |
+| 2 | Background tile layer | `levelManager.draw()` |
+| 3 | Decoration tile layer | `levelManager.draw()` |
+| 4 | Terrain tile layer | `levelManager.draw()` |
+| 5 | Door | `door.draw()` |
+| 6 | Projectiles | loop over `projectiles` |
+| 7 | Enemies | loop over `enemies` |
+| 8 | Player | `player.render()` |
+| 9 | HUD overlay (lives, level counter) | `overlay.draw()` |
+
+The background is painted into a `BufferedImage` cache on first draw and reused every frame, avoiding repeated gradient computation.
+
+---
+
+## Dependency Flow
+
 ```
+MainClass
+  └── Game
+        ├── GamePanel / GameWindow  (AWT/Swing host)
+        ├── Menu / Paused / GameOver  (simple states)
+        └── Playing
+              ├── Player
+              ├── LevelManager ──► Level (TMX data)
+              ├── Enemy subclasses (Pig, Cannon)
+              ├── Projectile list
+              ├── Door
+              └── GameOverlay (HUD)
 
-**Tại sao dùng offset `0.1f` trong `canMoveHere()`?**
-
-```java
-// HelpMethods.java
-float offset = 0.1f;
-float leftX   = x + offset;      // không phải x + 0
-float rightX  = x + width - offset;
+utilz/ ─── never imports from game packages
+           (Constants, HelpMethods, LoadSave, AudioManager, TmxLoader)
 ```
-
-Nếu dùng `x + 0` (chính xác góc hitbox): do số float có sai số làm tròn (floating-point rounding), điểm góc có thể "rơi vào" tile bên cạnh mặc dù nhìn thị giác thì không va chạm. `offset = 0.1f` tạo ra vùng đệm nhỏ để bỏ qua sai số này.
-
-**Tại sao `isEntityOnFloor()` check `bottomY + 1.0f` (không phải `+ 0`)?**
-
-Khi entity đứng trên sàn, `hitbox.y + hitbox.height` bằng đúng `tileY * TILE_SIZE`. Nếu check chính xác điểm này, `isSolid()` sẽ trả về `false` (điểm nằm trên biên tile, không nằm trong tile). `+ 1.0f` đẩy điểm check xuống sâu 1px vào tile sàn → detect đúng "đang đứng trên sàn".
