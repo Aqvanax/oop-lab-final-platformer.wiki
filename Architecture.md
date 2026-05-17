@@ -110,7 +110,7 @@ When the player's center exits the band, `xLvlOffset` adjusts by the exact pixel
 
 | Order | Content | Method |
 |---|---|---|
-| 1 | Gradient sky + castle silhouette (cached `BufferedImage`) | `drawBackground()` |
+| 1 | Sky gradient + ground gradient + castle silhouette + background stars (all cached in one `BufferedImage`) | `drawBackground()` |
 | 2 | Background tile layer | `levelManager.draw()` |
 | 3 | Decoration tile layer | `levelManager.draw()` |
 | 4 | Terrain tile layer | `levelManager.draw()` |
