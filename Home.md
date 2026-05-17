@@ -23,7 +23,7 @@ src/
 ├── objects/     Door, Projectile  — interactive world objects
 ├── levels/      Level, LevelManager  — tile map loading and management
 ├── inputs/      KeyboardInputs, MouseInputs  — event delegation
-├── ui/          GameOverlay  — HUD (lives, level indicator)
+├── ui/          GameOverlay  — HUD lives/hearts display only
 ├── utilz/       Constants, HelpMethods, LoadSave, AudioManager, TmxLoader
 └── tools/       SpriteAnalyzer, DecoAnalyzer, QuickCheck  — dev utilities
 ```
