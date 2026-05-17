@@ -153,7 +153,11 @@ Called globally with: `AudioManager.play(AudioManager.SFX_JUMP);`
 
 **Problem:** Swing's Event Dispatch Thread (EDT) delivers keyboard and mouse events asynchronously, while game logic runs on a separate game thread. Direct method calls from event handlers into game state would create race conditions.
 
-**Solution:** `KeyboardInputs` and `MouseInputs` implement the Swing listener interfaces (`KeyListener`, `MouseListener`, `MouseMotionListener`) and immediately forward each event to the active state via `game.update()` indirection. The game thread reads input state through flag fields (`left`, `right`, `jumpKeyHeld`) set by the event handlers — a lightweight shared-memory communication pattern.
+**Solution:** `KeyboardInputs` implements `KeyListener`; `MouseInputs` implements `MouseListener` and `MouseMotionListener`. Both hold a reference to `GamePanel` and forward events directly to the active state's handler — no queueing, no `game.update()` involvement.
+
+`KeyboardInputs` switches on `Gamestate.state` and calls the matching state's `keyPressed`/`keyReleased` directly. `MouseInputs` uses an internal `dispatch(Consumer<State>)` helper that does the same switch for all mouse events in one place.
+
+The game thread then reads the resulting flag fields (`left`, `right`, `jumpKeyHeld`, `attacking`, etc.) that were set through the state → player call chain, producing a lightweight shared-memory communication pattern between the EDT and the game thread.
 
 ```java
 // KeyboardInputs.java — holds a reference to gamePanel, not game directly
