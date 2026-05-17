@@ -144,3 +144,72 @@ MainClass
 utilz/ ─── never imports from game packages
            (Constants, HelpMethods, LoadSave, AudioManager, TmxLoader)
 ```
+
+---
+
+## Class Descriptions
+
+### `main/`
+
+- **`MainClass`** — Entry point. Creates `new Game()` to boot the application; nothing else.
+- **`Game`** — Central coordinator. Owns the fixed-timestep game loop thread (120 UPS / 60 FPS), instantiates all four game states, and delegates each tick to the currently active state via `Gamestate.state`.
+- **`GamePanel`** — The AWT/Swing `JPanel` that serves as the render surface. Calls `game.render(g)` in `paintComponent()` and registers `KeyboardInputs` + `MouseInputs` as event listeners on construction.
+- **`GameWindow`** — Thin wrapper around `JFrame`. Packs `GamePanel`, sets window title, and configures close-on-exit behavior.
+
+---
+
+### `gamestates/`
+
+- **`Gamestate`** — Enum defining the five screens: `PLAYING`, `MENU`, `PAUSED`, `GAME_OVER`, `QUIT`. Holds a `public static Gamestate state = MENU` field used as a global switch by all classes in the project.
+- **`State`** — Abstract base class for every screen. Declares 8 abstract methods (`update`, `draw`, plus 6 input handlers) that all subclasses must implement, even if some bodies are intentionally empty.
+- **`Menu`** — Main screen. Renders a bouncing animated King sprite, twinkling star field, and Play/Quit buttons. Transitions to `PLAYING` on click or Enter key.
+- **`Playing`** — The core game state and the most complex class in the project. Manages the player, enemy list, projectile list, door, scrolling camera, level progression, and the full death/respawn cycle.
+- **`Paused`** — Translucent overlay drawn on top of `Playing`'s live frame. Shows Resume and Main Menu buttons. `update()` is intentionally empty — game time is frozen.
+- **`GameOver`** — Win/loss screen. Adapts title, colors, and button labels based on `isVictory`. Handles Retry (resets to level 1) and Main Menu transitions.
+
+---
+
+### `entities/`
+
+- **`Entity`** — Abstract root for all game actors. Stores position (`x`, `y`), health (`maxHealth`, `currentHealth`), `alive` flag, and `hitbox`. Provides shared `hurt()` and `isAlive()` logic. All fields are `protected` — subclasses access them directly.
+- **`Player`** — The King character controlled by the user. Handles physics in `updatePhysics()` and implements three game-feel mechanics: coyote time (6-tick grace jump after leaving a ledge), jump buffering (8-tick early-jump queue), and invincibility frames (90-tick post-hit protection). Holds a back-reference to `Playing` to call `setPlayerDead()` when the death animation finishes.
+- **`Enemy`** — Abstract base for all enemy types. Adds shared animation tick management (`updateAnimationTick` + `onAnimationEnd` hook), gravity application, and patrol helpers (`isWallAhead`, `isWalkableTileAhead`).
+- **`Pig`** — Melee enemy. Patrols within 5 tiles of its spawn point, reverses at walls and ledges, and attacks the player on contact at animation frame 2. Has 2 HP; plays its full death animation before `shouldRemove` becomes `true`.
+- **`Cannon`** — Stationary turret. Immortal (`Integer.MAX_VALUE` HP) — `hurt()` only triggers a visual flash and shake effect without reducing health. Tracks the player's direction every tick and fires a `Projectile` every 420 ticks (3.5 s).
+
+---
+
+### `objects/`
+
+- **`Door`** — The level exit. Displays a closed idle sprite until `startOpening()` is called (triggered when the player presses E within 1.5 tiles). Plays a 5-frame opening animation, then signals `Playing` to advance to the next level.
+- **`Projectile`** — Cannon ball. Moves horizontally at constant speed (`BALL_SPEED = 1.0f`). Deactivates when it hits a solid tile or exits the map boundary. Damages the player on intersection unless they are currently invincible.
+
+---
+
+### `levels/`
+
+- **`LevelManager`** — Loads and owns the `Level[]` array. Draws the three tile layers (background → decoration → terrain) each frame using the terrain and decoration tile-sheet sprites. Currently initialises only one level from a TMX file; `hasNextLevel()` returns `false` after level 0.
+- **`Level`** — Data container for one map. Holds four `int[][]` arrays (bg tiles, terrain tiles, decoration tiles, binary collision layer) plus the spawn position, door position, and pig placement tiles — all parsed from the TMX file by `TmxLoader`.
+
+---
+
+### `inputs/`
+
+- **`KeyboardInputs`** — Implements `KeyListener`. Switches on `Gamestate.state` and forwards `keyPressed` / `keyReleased` events to the active state via `gamePanel.getGame()`.
+- **`MouseInputs`** — Implements `MouseListener` and `MouseMotionListener`. Uses an internal `dispatch(Consumer<State>)` helper to route all mouse events to the active state with a single switch, avoiding code duplication across the six mouse methods.
+
+---
+
+### `ui/`
+
+- **`GameOverlay`** — Draws the in-game lives HUD. Renders a row of filled or empty heart sprites reflecting `player.getLives()`. Does not render the level counter — that is handled by `Playing.drawLevelInfo()` separately.
+
+---
+
+### `utilz/`
+
+- **`Constants`** — Central repository for every magic number in the project: tile size (32 px), physics values (gravity, jump speed, fall multiplier), game dimensions (640 × 448), player metrics, and all enemy constants. Never imports from game packages.
+- **`HelpMethods`** — Static AABB collision utilities. `canMoveHere()` tests four slightly inset corners of a proposed rectangle. `isEntityOnFloor()` probes three X positions 1 px below the hitbox bottom. Snap methods (`getEntityYPosAboveFloor`, `getEntityXPosNextToWall`) align entities precisely to tile boundaries.
+- **`LoadSave`** — Static sprite-sheet loader. `GetSpriteAtlas()` reads a `BufferedImage` from the file system via an `InputStream`; returns `null` on failure so callers can provide a fallback rather than crash.
+- **`AudioManager`** — Fully static procedural sound system. `init()` generates all 8 SFX as PCM byte arrays using sine/square wave math and caches them in a `HashMap`. `play()` spawns a short-lived thread per sound so audio never blocks the game loop. No WAV files are used. Note: the class lacks a `private` constructor, so `new AudioManager()` is technically valid Java.
+- **`TmxLoader`** — Parses `.tmx` XML files exported by the Tiled map editor. Extracts the background layer, terrain layer, decoration layer, binary collision layer (0 = air, 1 = solid), spawn tile coordinates, door tile coordinates, and pig placement tiles into a `TmxData` record.
