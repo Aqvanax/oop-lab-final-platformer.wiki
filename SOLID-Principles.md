@@ -56,13 +56,13 @@ No existing state class needs modification.
 `Pig` and `Cannon` both satisfy the `Enemy` contract:
 - Both implement `update(int[][], Player)` and `draw(Graphics, int)`
 - Both respond to `hurt()` (though differently: `Pig` takes HP damage; `Cannon` only triggers visual effects)
-- Both set `shouldRemove = true` when their lifecycle ends (Pig after the death animation; Cannon never, since it is immortal)
+- Both expose `shouldRemove()` which `Playing` polls each tick. `Pig` sets it to `true` after its death animation finishes; `Cannon` never sets it — it is immortal and remains in the list permanently. Both behaviours are valid returns from `shouldRemove()` and cause no unexpected side effects in the caller.
 
 `Playing` can substitute any `Enemy` subtype in its list without unexpected behaviour.
 
 **State hierarchy — maintained:**
 
-`Menu`, `Playing`, `Paused`, and `GameOver` all honour the `State` contract. `Game.update()` and `Game.render()` call `update()` and `draw()` on any active state without type-checking.
+All four subclasses fully implement the `State` contract (all 8 abstract methods). `Game` dispatches to them via an enum switch on `Gamestate.state` — each state's `update()` and `draw()` follow the contract consistently, so swapping in any conforming subclass would not break the dispatch logic.
 
 ---
 

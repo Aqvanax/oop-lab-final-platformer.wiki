@@ -49,7 +49,7 @@ Gamestate  (enum)
     static field `state` used as global switch
 ```
 
-> **Note:** `State` is an **abstract class**, not an interface. All subclasses must implement all 8 abstract methods; some states provide empty bodies for mouse events they don't use.
+> **Note:** `State` is an **abstract class**, not an interface. All subclasses must implement all 8 abstract methods; some states provide empty bodies for keyboard and mouse events they don't use (e.g. `keyReleased`, `mousePressed`, `mouseReleased` in Menu, Paused, and GameOver).
 
 ---
 
