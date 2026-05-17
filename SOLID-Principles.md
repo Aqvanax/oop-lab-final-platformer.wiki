@@ -94,8 +94,11 @@ A stricter ISP design would split `State` into separate interfaces (`Updateable`
 **Well-applied:**
 
 - `Playing` stores enemies as `CopyOnWriteArrayList<Enemy>` — it depends on the `Enemy` abstraction.
-- `Game` stores all screens as their abstract `State` type.
 - `utilz` package never imports from `entities`, `gamestates`, or any other game package — it is a pure utility layer with no upward dependencies.
+
+**Partial violation — `Game` field declarations:**
+
+`Game` declares its four screens as concrete types (`private Menu menu`, `private Playing playing`, `private Paused paused`, `private GameOver gameOver`), not as `State`. The methods it calls on them (`update()`, `draw()`, `keyPressed()` etc.) are all defined in the `State` contract, so the *usage* pattern follows the abstraction, but the *field declarations* do not. This is a common pragmatic choice — using concrete types avoids casting when a specific method (e.g. `playing.resetAll()`) needs to be called.
 
 **Acknowledged violation — factory creation in `Playing`:**
 
