@@ -58,11 +58,20 @@ private static final int INVINCIBLE_DURATION = 90; // ticks of post-hit protecti
 private int hitFlashTick;                         // ticks of HIT animation
 ```
 
-External code only calls:
-- `player.setLeft(true)` / `player.setRight(true)` — from keyboard input
-- `player.setJump(boolean)` — manages key-held state internally
-- `player.setAttacking(boolean)` — guards double-trigger
-- `player.takeDamage()` — checks invincibility internally; external callers cannot bypass it
+Physics internals (coyoteTimer, jumpBufferTimer, invincible, hitFlashTick) are fully private — no external code can read or set them directly. Key behavioural guards:
+
+- `setAttacking(boolean)` — only starts a new attack if one is not already running
+- `takeDamage()` — checks invincibility and alive flag internally before reducing health
+
+**Acknowledged limitation:** `getHitbox()` returns the actual mutable `Rectangle2D.Float` object, not a copy. `Playing` exploits this in one place — the fall-out-of-world teleport:
+
+```java
+// Playing.update() — direct mutation of Player's internal hitbox
+player.getHitbox().x = spawnX;
+player.getHitbox().y = spawnY;
+```
+
+This bypasses Player's own coordinate management (which normally goes through `updatePhysics`). It is a deliberate performance shortcut — avoiding the overhead of a proper `teleportTo(x, y)` method — but it is a real encapsulation leak. All other positional changes go through Player's own `update()` or `respawn()` methods.
 
 **`Cannon`** encapsulates its shoot timer privately; `Playing` never queries it:
 
@@ -148,4 +157,8 @@ switch (Gamestate.state) {
 }
 ```
 
-Each `State` subclass updates only what it owns. `Paused` draws on top of `Playing`'s frame — the overlay is achieved by calling `playing.draw(g)` before `paused.draw(g)`, reusing `Playing`'s polymorphic rendering.
+Note: this is **enum-based explicit dispatch**, not polymorphic virtual dispatch. Game holds concrete-typed fields (`Menu menu`, `Playing playing`, etc.) and switches on the enum value to pick which one to call. True OOP polymorphism would look like `State current = ...; current.update();` where the runtime type decides the method. The enemy loop above is the genuinely polymorphic example in this codebase.
+
+The practical result is the same — each state's `update()` runs the correct logic — but the mechanism is explicit selection, not substitution.
+
+`Paused` draws on top of `Playing`'s frame — achieved by calling `playing.draw(g)` before `paused.draw(g)` in `Game.render()`.

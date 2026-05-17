@@ -28,6 +28,8 @@ switch (Gamestate.state) {
 - `Playing.update()` → `Gamestate.state = Gamestate.GAME_OVER` (player out of lives)
 - `GameOver` → `playing.resetAll()` + `Gamestate.state = Gamestate.PLAYING` (restart)
 
+**Known limitation:** `Gamestate.state` is a `public static` mutable field. Any class anywhere in the codebase can read or write it directly — there is no central context object controlling transitions. In a stricter State Pattern implementation, only the context (Game) would be allowed to change the active state. Here, transitions are scattered: `Playing`, `Menu`, `GameOver`, and `Paused` all write to `Gamestate.state` directly. This works but gives up the encapsulation benefit of a true State Pattern.
+
 **Paused rendering reuse:** The `PAUSED` render path calls `playing.draw(g)` first, then `paused.draw(g)` on top — the pause overlay is drawn over a live game frame without duplicating rendering code.
 
 ---

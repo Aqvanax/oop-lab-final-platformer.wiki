@@ -45,6 +45,8 @@ Adding a new game state (e.g., a settings screen) requires:
 
 No existing state class needs modification.
 
+**OCP limitation — enemy placement:** The update and draw loops are open for extension, but `loadEnemiesForCurrentLevel()` hard-codes enemy positions per level using `if (level == 0) { ... } else if (level == 1) { ... }`. Adding a new enemy type or a new level requires modifying this method. Level content is not open for extension without modification.
+
 ---
 
 ## L — Liskov Substitution Principle
