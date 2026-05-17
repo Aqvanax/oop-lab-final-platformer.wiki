@@ -123,11 +123,13 @@ A single call dispatches to different implementations based on the runtime type.
 **Enemy loop in `Playing.update()`:**
 
 ```java
+// Playing.update()
 for (Enemy e : enemies) {
     e.update(collisionLayer, player);  // calls Pig.update() or Cannon.update()
 }
 enemies.removeIf(Enemy::shouldRemove);
 
+// Playing.draw()
 for (Enemy e : enemies) {
     e.draw(g, xLvlOffset);            // calls Pig.draw() or Cannon.draw()
 }

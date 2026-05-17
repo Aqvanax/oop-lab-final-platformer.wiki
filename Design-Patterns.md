@@ -131,9 +131,12 @@ public class AudioManager {
     public static void init() { /* generates and caches all 8 SFX once */ }
 
     public static void play(int sfxId) {
+        if (muted || !initialized) return;
+        byte[] data = sfxCache.get(sfxId);
+        if (data == null) return;
         new Thread(() -> {
             Clip clip = AudioSystem.getClip();
-            clip.open(FORMAT, sfxCache.get(sfxId), 0, data.length);
+            clip.open(FORMAT, data, 0, data.length);
             clip.start();
         }, "SFX-" + sfxId).start();
     }
@@ -153,13 +156,14 @@ Called globally with: `AudioManager.play(AudioManager.SFX_JUMP);`
 **Solution:** `KeyboardInputs` and `MouseInputs` implement the Swing listener interfaces (`KeyListener`, `MouseListener`, `MouseMotionListener`) and immediately forward each event to the active state via `game.update()` indirection. The game thread reads input state through flag fields (`left`, `right`, `jumpKeyHeld`) set by the event handlers — a lightweight shared-memory communication pattern.
 
 ```java
-// KeyboardInputs.java
+// KeyboardInputs.java — holds a reference to gamePanel, not game directly
 @Override
 public void keyPressed(KeyEvent e) {
     switch (Gamestate.state) {
-        case PLAYING: game.getPlaying().keyPressed(e); break;
-        case MENU:    game.getMenu().keyPressed(e);    break;
-        ...
+        case MENU:      gamePanel.getGame().getMenu().keyPressed(e);     break;
+        case PLAYING:   gamePanel.getGame().getPlaying().keyPressed(e);  break;
+        case PAUSED:    gamePanel.getGame().getPaused().keyPressed(e);   break;
+        case GAME_OVER: gamePanel.getGame().getGameOver().keyPressed(e); break;
     }
 }
 ```
