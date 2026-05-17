@@ -10,6 +10,7 @@ A 2D side-scrolling platformer built in Java (AWT/Swing) for the Object-Oriented
 - [OOP Concepts](OOP-Concepts) — Abstraction, Encapsulation, Inheritance, Polymorphism
 - [Design Patterns](Design-Patterns) — State, Template Method, Game Loop, AudioManager, Input handling
 - [SOLID Principles](SOLID-Principles) — SRP, OCP, LSP, ISP, DIP analysis
+- [UML Diagrams](UML-Diagrams) — Full class diagram with all 20+ classes, relationships, and clusters
 
 ---
 

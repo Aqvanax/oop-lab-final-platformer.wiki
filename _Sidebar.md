@@ -3,3 +3,4 @@
 - [[OOP Concepts|OOP-Concepts]]
 - [[Design Patterns|Design-Patterns]]
 - [[SOLID Principles|SOLID-Principles]]
+- [[UML Diagrams|UML-Diagrams]]
