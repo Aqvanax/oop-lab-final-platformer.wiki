@@ -13,7 +13,7 @@
 | `LoadSave` | Sprite sheet loading from disk |
 | `AudioManager` | Sound effect generation and playback |
 | `TmxLoader` | Parsing `.tmx` map files |
-| `GameOverlay` | Drawing the HUD (lives, level info) |
+| `GameOverlay` | Drawing the HUD lives/hearts only |
 | `Projectile` | Cannonball movement and collision state |
 
 **Acknowledged trade-off — `Playing.java`:**
@@ -72,15 +72,16 @@ No existing state class needs modification.
 
 **Trade-off in `State`:**
 
-`State` is an abstract class with 8 abstract methods. Most states do not use all of them — for example, `Paused` provides empty bodies for several mouse event methods:
+`State` is an abstract class with 8 abstract methods. Most states do not use all of them — for example, `Paused` provides empty bodies for key/mouse events it has no use for:
 
 ```java
 // Paused.java — forced to implement methods it does not use
-@Override public void mouseClicked(MouseEvent e)  { }
-@Override public void mousePressed(MouseEvent e)  { }
-@Override public void mouseReleased(MouseEvent e) { }
-@Override public void mouseMoved(MouseEvent e)    { }
+@Override public void keyReleased(KeyEvent e)      { }
+@Override public void mousePressed(MouseEvent e)   { }
+@Override public void mouseReleased(MouseEvent e)  { }
 ```
+
+Note: `mouseClicked` and `mouseMoved` **are** implemented in `Paused` — they handle button hover and click for the Resume/Main Menu buttons. Only the three methods above are empty.
 
 A stricter ISP design would split `State` into separate interfaces (`Updateable`, `Drawable`, `KeyHandler`, `MouseHandler`) and let each state implement only what it needs. For a small project with four states, the current approach is an accepted pragmatic compromise.
 

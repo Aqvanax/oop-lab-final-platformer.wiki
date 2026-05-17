@@ -19,7 +19,7 @@ public abstract class Entity {
 }
 ```
 
-`Entity` does not contain any movement, animation, or drawing code. Those responsibilities belong to subclasses.
+`Entity` does not contain any movement or animation code. It does have a protected `drawHitbox(Graphics g)` debug helper (draws the collision rectangle in red), but all production sprite rendering belongs to subclasses.
 
 **`Enemy`** adds a second layer of abstraction for all enemy types:
 
