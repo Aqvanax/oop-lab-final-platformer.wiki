@@ -118,7 +118,9 @@ When the player's center exits the band, `xLvlOffset` adjusts by the exact pixel
 | 6 | Projectiles | loop over `projectiles` |
 | 7 | Enemies | loop over `enemies` |
 | 8 | Player | `player.render()` |
-| 9 | HUD overlay (lives, level counter) | `overlay.draw()` |
+| 9 | Lives (hearts) | `overlay.draw(g, player)` |
+| 10 | Level counter — "Level X / Y" top-right | `Playing.drawLevelInfo()` |
+| 11 | Level complete message (conditional) | `Playing.drawLevelCompleteMsg()` |
 
 The background is painted into a `BufferedImage` cache on first draw and reused every frame, avoiding repeated gradient computation.
 
